@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#eef2fb" />
+<meta name="description" content="适合小学生的九九乘法表分组闯关练习，手机与平板均可使用。" />
+<title>九九乘法闯关</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ctext x='32' y='46' font-family='sans-serif' font-size='36' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%C3%97%3C/text%3E%3C/svg%3E" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'system-ui', 'sans-serif']
+        },
+        boxShadow: {
+          card: '0 1px 2px rgba(15,23,42,.04), 0 10px 24px -14px rgba(15,23,42,.18)'
+        }
+      }
+    }
+  };
+</script>
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { -webkit-tap-highlight-color: transparent; }
+  button { touch-action: manipulation; }
+  .tabnum { font-variant-numeric: tabular-nums; }
+</style>
+<style type="text/tailwindcss">
+  .key {
+    @apply h-16 rounded-2xl bg-white text-2xl font-extrabold text-slate-700 ring-1 ring-slate-200 shadow-sm active:scale-95 active:brightness-95 md:h-20 md:text-3xl;
+  }
+  .key-ok { @apply bg-slate-900 text-white ring-slate-900; }
+  .key-del { @apply bg-slate-100 text-lg font-bold text-slate-500 md:text-xl; }
+  .ans { @apply border-dashed border-slate-200 text-slate-300; }
+  .ans-typing { @apply border-solid border-slate-800 text-slate-900; }
+  .ans-right { @apply border-solid border-emerald-400 bg-emerald-50 text-emerald-600; }
+</style>
+</head>
+<body class="min-h-screen select-none bg-[#eef2fb] font-sans text-slate-800 antialiased">
+<div id="app" class="mx-auto w-full max-w-md px-4 pb-10 pt-5 sm:max-w-lg md:max-w-2xl md:px-6 md:pt-7">
+
+  <!-- ============ 首页 ============ -->
+  <section id="screen-home" class="screen">
+    <header class="mb-5 flex items-start justify-between gap-3">
+      <div>
+        <h1 class="text-[26px] font-extrabold tracking-tight md:text-3xl">九九乘法闯关</h1>
+        <p class="mt-1 text-sm text-slate-500">由易到难，一关一关把口诀记牢</p>
+      </div>
+      <button id="btn-settings" class="shrink-0 rounded-2xl bg-white px-3.5 py-2 text-sm font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 active:scale-95">
+        时间设置
+      </button>
+    </header>
+
+    <div id="home-list" class="grid gap-3 md:grid-cols-2"></div>
+
+    <h2 class="mt-7 mb-2 px-1 text-[13px] font-bold text-slate-400">记忆小帮手</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <button id="card-swap" class="flex items-center gap-3 rounded-3xl bg-white p-4 text-left shadow-card ring-1 ring-slate-200/80 active:scale-[.99]">
+        <div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-rose-50 text-lg font-extrabold text-rose-600">换</div>
+        <div class="min-w-0">
+          <div class="font-bold">交换律配对</div>
+          <p class="mt-0.5 text-xs text-slate-500">7×8 和 8×7，答案一个样</p>
+        </div>
+      </button>
+      <button id="card-finger" class="flex items-center gap-3 rounded-3xl bg-white p-4 text-left shadow-card ring-1 ring-slate-200/80 active:scale-[.99]">
+        <div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-teal-50 text-lg font-extrabold text-teal-600">9</div>
+        <div class="min-w-0">
+          <div class="font-bold">9 的手指法</div>
+          <p class="mt-0.5 text-xs text-slate-500">弯一弯手指就出答案</p>
+        </div>
+      </button>
+    </div>
+
+    <footer class="mt-8 flex items-center justify-between px-1 text-xs text-slate-400">
+      <span>建议按 1 → 2 → 3 → 4 的顺序练习</span>
+      <button id="btn-reset" class="font-semibold underline underline-offset-2">重置记录</button>
+    </footer>
+  </section>
+
+  <!-- ============ 小组页 ============ -->
+  <section id="screen-group" class="screen hidden">
+    <div class="mb-4 flex items-center gap-2">
+      <button data-back class="rounded-xl bg-white px-3 py-2 text-sm font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 active:scale-95">‹ 返回</button>
+      <span id="g-step" class="text-xs font-bold text-slate-400"></span>
+    </div>
+    <h2 id="g-name" class="text-2xl font-extrabold tracking-tight md:text-3xl"></h2>
+    <p id="g-desc" class="mt-1 text-sm text-slate-500"></p>
+    <div id="g-modes" class="mt-5 grid gap-3"></div>
+    <p class="mt-6 rounded-2xl bg-white/60 p-4 text-xs leading-relaxed text-slate-500 ring-1 ring-slate-200/60">
+      建议顺序：先用「顺序练习」熟悉每一句，再用「乱序练习」真正记牢，最后用「计时挑战」检验。全部答对即通关。
+    </p>
+  </section>
+
+  <!-- ============ 答题页 ============ -->
+  <section id="screen-quiz" class="screen hidden">
+    <div class="flex min-h-[calc(100dvh-7rem)] flex-col">
+    <div class="mb-3 flex items-center justify-between">
+      <button id="quiz-quit" class="rounded-xl px-2 py-1.5 text-sm font-bold text-slate-500 active:bg-slate-200/60">‹ 退出</button>
+      <div id="quiz-count" class="tabnum text-sm font-bold text-slate-500">1 / 18</div>
+      <div id="quiz-score" class="tabnum min-w-[3.5rem] text-right text-sm font-bold text-emerald-600">对 0</div>
+    </div>
+    <div class="mb-4 h-1.5 overflow-hidden rounded-full bg-slate-200">
+      <div id="quiz-bar" class="h-full rounded-full bg-slate-900" style="width:0%"></div>
+    </div>
+
+    <div class="flex flex-1 items-center py-2">
+      <div class="mx-auto w-full max-w-lg rounded-3xl bg-white p-5 shadow-card ring-1 ring-slate-200/80 md:p-7">
+      <div id="quiz-lead" class="mb-3 hidden rounded-xl bg-amber-50 px-3 py-1.5 text-center text-xs font-bold text-amber-700"></div>
+      <div class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-2 md:gap-x-3">
+        <span id="q-a" class="tabnum text-[42px] font-extrabold leading-none text-slate-800 md:text-6xl">6</span>
+        <span class="text-2xl font-bold text-slate-300 md:text-4xl">×</span>
+        <span id="q-b" class="tabnum text-[42px] font-extrabold leading-none text-slate-800 md:text-6xl">8</span>
+        <span class="text-2xl font-bold text-slate-300 md:text-4xl">=</span>
+        <span id="q-ans" class="ans tabnum inline-flex min-w-[2.3ch] items-center justify-center rounded-2xl border-2 px-2 py-1 text-[42px] font-extrabold leading-none md:text-6xl">?</span>
+      </div>
+
+      <div id="timer" class="mt-4 hidden">
+        <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <div id="timer-bar" class="h-full rounded-full bg-emerald-400" style="width:100%"></div>
+        </div>
+        <div class="mt-1 text-center text-[11px] font-semibold text-slate-400">剩余 <span id="timer-left" class="tabnum">6.0</span> 秒</div>
+      </div>
+
+      <div id="quiz-fb" class="mt-3 min-h-[1.4rem] text-center text-sm font-bold text-slate-400"></div>
+      </div>
+    </div>
+
+    <div id="keypad" class="mx-auto mt-4 grid w-full max-w-sm grid-cols-3 gap-2.5 md:gap-3">
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key key-del" data-key="del">删除</button>
+      <button class="key" data-key="0">0</button>
+      <button class="key key-ok" data-key="ok">确定</button>
+    </div>
+    </div>
+  </section>
+
+  <!-- ============ 结果页 ============ -->
+  <section id="screen-result" class="screen hidden">
+    <div class="flex flex-col items-center pt-4 text-center">
+      <div id="res-badge" class="tabnum grid h-20 w-20 place-items-center rounded-full text-2xl font-extrabold"></div>
+      <h2 id="res-title" class="mt-4 text-2xl font-extrabold tracking-tight"></h2>
+      <p id="res-sub" class="mt-1 max-w-xs text-sm text-slate-500"></p>
+    </div>
+    <div class="mt-6 grid grid-cols-3 gap-2">
+      <div class="rounded-2xl bg-white p-3 text-center shadow-sm ring-1 ring-slate-200/80">
+        <div id="st-correct" class="tabnum text-lg font-extrabold">18/18</div>
+        <div class="mt-0.5 text-[11px] text-slate-400">答对</div>
+      </div>
+      <div class="rounded-2xl bg-white p-3 text-center shadow-sm ring-1 ring-slate-200/80">
+        <div id="st-rate" class="tabnum text-lg font-extrabold">100%</div>
+        <div class="mt-0.5 text-[11px] text-slate-400">正确率</div>
+      </div>
+      <div class="rounded-2xl bg-white p-3 text-center shadow-sm ring-1 ring-slate-200/80">
+        <div id="st-time" class="tabnum text-lg font-extrabold">0:42</div>
+        <div class="mt-0.5 text-[11px] text-slate-400">用时</div>
+      </div>
+    </div>
+    <div id="res-wrong" class="mt-4"></div>
+    <div id="res-actions" class="mt-6 grid gap-2.5"></div>
+  </section>
+
+  <!-- ============ 9 的手指法 ============ -->
+  <section id="screen-finger" class="screen hidden">
+    <div class="mb-4">
+      <button data-back class="rounded-xl bg-white px-3 py-2 text-sm font-bold text-slate-600 shadow-sm ring-1 ring-slate-200 active:scale-95">‹ 返回</button>
+    </div>
+    <h2 class="text-2xl font-extrabold tracking-tight md:text-3xl">9 的手指法</h2>
+    <p class="mt-1 text-sm leading-relaxed text-slate-500">十个手指排一排。算 9 乘几，就弯下第几根手指：左边剩下几根是十位，右边剩下几根是个位。</p>
+
+    <div class="mt-4 rounded-3xl bg-white p-4 shadow-card ring-1 ring-slate-200/80 md:p-5">
+      <div class="flex items-end justify-center gap-3 md:gap-7">
+        <div class="flex min-w-[3rem] flex-col items-center gap-1.5">
+          <div id="fg-left" class="flex h-24 items-end justify-center gap-0.5 md:gap-1"></div>
+          <div class="text-[11px] font-bold text-slate-400">十位</div>
+          <div id="fg-tens" class="tabnum text-2xl font-extrabold text-sky-600">2</div>
+        </div>
+        <div class="flex min-w-[3rem] flex-col items-center gap-1.5">
+          <div class="flex h-24 items-end justify-center">
+            <div class="h-7 w-5 rounded-full bg-amber-300 ring-1 ring-amber-400/70 md:h-8 md:w-6"></div>
+          </div>
+          <div class="text-[11px] font-bold text-amber-500">弯下</div>
+          <div class="h-8"></div>
+        </div>
+        <div class="flex min-w-[3rem] flex-col items-center gap-1.5">
+          <div id="fg-right" class="flex h-24 items-end justify-center gap-0.5 md:gap-1"></div>
+          <div class="text-[11px] font-bold text-slate-400">个位</div>
+          <div id="fg-ones" class="tabnum text-2xl font-extrabold text-sky-600">7</div>
+        </div>
+      </div>
+      <div id="fg-eq" class="tabnum mt-5 text-center text-2xl font-extrabold">9 × 3 = 27</div>
+      <p id="fg-text" class="mt-2 text-center text-sm leading-relaxed text-slate-500"></p>
+    </div>
+
+    <div id="fg-picker" class="mt-4 grid grid-cols-5 gap-2 md:grid-cols-9"></div>
+    <p class="mt-4 rounded-2xl bg-white/60 p-4 text-xs leading-relaxed text-slate-500 ring-1 ring-slate-200/60">
+      小提示：9 乘出来的答案，十位和个位加起来都是 9（9×6=54，5+4=9），忘的时候可以自己算一算。
+    </p>
+  </section>
+
+</div>
+
+<!-- ============ 时间设置 ============ -->
+<div id="modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 p-4">
+  <div class="mx-auto flex h-full max-w-sm items-end sm:items-center">
+    <div class="w-full rounded-3xl bg-white p-5 shadow-2xl">
+      <h3 class="text-lg font-extrabold">时间设置</h3>
+      <p class="mt-1 text-xs leading-relaxed text-slate-500">「计时挑战」中每道题的作答时间，超时算答错。熟练后可以把时间调短。</p>
+      <div id="time-options" class="mt-4 grid grid-cols-2 gap-2"></div>
+      <button id="modal-close" class="mt-4 w-full rounded-2xl bg-slate-900 py-3 text-sm font-bold text-white active:scale-[.99]">完成</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 工具 ================= */
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function fmtTime(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' + s : s);
+  }
+  function load(key, def) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : def;
+    } catch (e) { return def; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+  function uniqFacts(list) {
+    var seen = {};
+    return list.filter(function (f) {
+      var k = f.a + 'x' + f.b;
+      if (seen[k]) return false;
+      seen[k] = 1;
+      return true;
+    });
+  }
+
+  /* ================= 数据 ================= */
+  var ALL_FACTS = [];
+  for (var a = 1; a <= 9; a++) {
+    for (var b = a; b <= 9; b++) ALL_FACTS.push({ a: a, b: b });
+  }
+
+  function tableFacts(tables) {
+    var out = [];
+    tables.forEach(function (n) {
+      for (var i = 1; i <= 9; i++) out.push({ a: n, b: i });
+    });
+    return out;
+  }
+  function squareFacts() {
+    var out = [];
+    for (var i = 1; i <= 9; i++) out.push({ a: i, b: i });
+    return out;
+  }
+  function hardFacts() {
+    return [[6, 7], [6, 8], [7, 8], [7, 9], [8, 9]].map(function (p) { return { a: p[0], b: p[1] }; });
+  }
+
+  var GROUPS = [
+    { id: 'g1', step: 1, name: '2 和 5 的口诀', desc: '最好记的两列，先拿下', tone: 'emerald',
+      facts: tableFacts([2, 5]), modes: ['seq', 'shuffle', 'timed'] },
+    { id: 'g2', step: 2, name: '平方数专项', desc: '相同数字相乘，1×1 到 9×9', tone: 'sky',
+      facts: squareFacts(), modes: ['seq', 'shuffle', 'timed'] },
+    { id: 'g3', step: 3, name: '难点 5 句', desc: '6×7 · 6×8 · 7×8 · 7×9 · 8×9', tone: 'amber',
+      facts: hardFacts(), modes: ['seq', 'shuffle', 'timed'] },
+    { id: 'g4', step: 4, name: '全部混合', desc: '45 句随机抽题，检验成果', tone: 'violet',
+      facts: ALL_FACTS, modes: ['shuffle', 'full', 'timed'], sample: 20 }
+  ];
+
+  var MODES = {
+    seq:     { name: '顺序练习', icon: '顺', tip: '按顺序熟悉每一句', count: function (g) { return g.facts.length; } },
+    shuffle: { name: '乱序练习', icon: '乱', tip: '打乱顺序，真正记住', count: function (g) { return g.sample || g.facts.length; } },
+    full:    { name: '全表挑战', icon: '全', tip: '45 句全部走一遍', count: function (g) { return g.facts.length; } },
+    timed:   { name: '计时挑战', icon: '时', tip: '全部答对才算通关', count: function (g) { return g.sample || g.facts.length; } }
+  };
+
+  var TONES = {
+    emerald: { soft: 'bg-emerald-50', text: 'text-emerald-700', solid: 'bg-emerald-500' },
+    sky:     { soft: 'bg-sky-50', text: 'text-sky-700', solid: 'bg-sky-500' },
+    amber:   { soft: 'bg-amber-50', text: 'text-amber-700', solid: 'bg-amber-500' },
+    violet:  { soft: 'bg-violet-50', text: 'text-violet-700', solid: 'bg-violet-500' }
+  };
+
+  var LS_PROGRESS = 'mult99.progress.v1';
+  var LS_SETTINGS = 'mult99.settings.v1';
+
+  var progress = load(LS_PROGRESS, {});
+  var settings = Object.assign({ timeLimit: 6 }, load(LS_SETTINGS, {}));
+
+  var Q = null;           // 当前这一轮答题状态
+  var state = { group: null };
+
+  /* ================= 进度 ================= */
+  function passed(id, mode) {
+    return !!(progress[id] && progress[id][mode]);
+  }
+  function groupDone(id) {
+    var g = GROUPS.filter(function (x) { return x.id === id; })[0];
+    return g.modes.some(function (m) { return passed(id, m); });
+  }
+  function isUnlocked(g) {
+    if (g.id !== 'g4') return true;
+    return ['g1', 'g2', 'g3'].every(groupDone);
+  }
+  function doneCount(g) {
+    return g.modes.filter(function (m) { return passed(g.id, m); }).length;
+  }
+
+  /* ================= 页面切换 ================= */
+  function show(name) {
+    $$('.screen').forEach(function (s) { s.classList.add('hidden'); });
+    var el = $('#screen-' + name);
+    if (el) el.classList.remove('hidden');
+    window.scrollTo(0, 0);
+  }
+
+  /* ================= 首页 ================= */
+  function renderHome() {
+    var host = $('#home-list');
+    host.innerHTML = GROUPS.map(function (g) {
+      var t = TONES[g.tone];
+      var unlocked = isUnlocked(g);
+      var done = doneCount(g);
+      var dots = g.modes.map(function (m) {
+        return '<span class="h-1.5 w-5 rounded-full ' + (passed(g.id, m) ? t.solid : 'bg-slate-200') + '"></span>';
+      }).join('');
+
+      return '' +
+        '<button data-group="' + g.id + '" class="flex w-full items-center gap-3 rounded-3xl bg-white p-4 text-left shadow-card ring-1 ring-slate-200/80 active:scale-[.99] ' +
+          (unlocked ? '' : 'opacity-60') + '">' +
+          '<div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl ' + t.soft + ' ' + t.text + ' text-lg font-extrabold">' + g.step + '</div>' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="flex flex-wrap items-baseline gap-x-2">' +
+              '<span class="font-bold text-slate-800">' + g.name + '</span>' +
+              '<span class="text-[11px] font-bold text-slate-400">' + (g.sample ? '45 句抽 ' + g.sample : g.facts.length + ' 句') + '</span>' +
+            '</div>' +
+            '<p class="mt-0.5 truncate text-xs text-slate-500">' + g.desc + '</p>' +
+            (unlocked
+              ? '<div class="mt-2 flex items-center gap-1.5">' + dots + '<span class="ml-1 text-[11px] font-bold text-slate-400">' + done + '/' + g.modes.length + ' 通关</span></div>'
+              : '<div class="mt-2 text-[11px] font-bold text-slate-400">完成前 3 组后解锁</div>') +
+          '</div>' +
+          '<span class="shrink-0 text-lg font-bold text-slate-300">›</span>' +
+        '</button>';
+    }).join('');
+  }
+
+  /* ================= 小组页 ================= */
+  function openGroup(id) {
+    var g = GROUPS.filter(function (x) { return x.id === id; })[0];
+    if (!g) return;
+    state.group = g;
+    var t = TONES[g.tone];
+
+    $('#g-step').textContent = '第 ' + g.step + ' 步 · 共 ' + g.modes.length + ' 种练法';
+    $('#g-name').textContent = g.name;
+    $('#g-desc').textContent = g.desc;
+
+    $('#g-modes').innerHTML = g.modes.map(function (m) {
+      var md = MODES[m];
+      var n = md.count(g);
+      var ok = passed(g.id, m);
+      var limit = m === 'timed'
+        ? ' · ' + (settings.timeLimit ? '限时 ' + settings.timeLimit + ' 秒/题' : '不限时')
+        : '';
+      return '' +
+        '<button data-mode="' + m + '" class="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-card ring-1 ring-slate-200/80 active:scale-[.99]">' +
+          '<div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl ' + t.soft + ' ' + t.text + ' text-base font-extrabold">' + md.icon + '</div>' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="flex items-baseline gap-2">' +
+              '<span class="font-bold">' + md.name + '</span>' +
+              '<span class="text-[11px] font-bold text-slate-400">' + n + ' 题</span>' +
+            '</div>' +
+            '<div class="mt-0.5 text-xs text-slate-500">' + md.tip + limit + '</div>' +
+          '</div>' +
+          (ok
+            ? '<span class="shrink-0 text-xs font-extrabold text-emerald-600">已通关</span>'
+            : '<span class="shrink-0 text-xs font-bold text-slate-400">未通关</span>') +
+        '</button>';
+    }).join('');
+
+    show('group');
+  }
+
+  /* ================= 答题引擎 ================= */
+  function buildFacts(g, mode) {
+    if (mode === 'seq') return g.facts.map(function (f) { return { a: f.a, b: f.b }; });
+    if (mode === 'full') return shuffle(g.facts);
+    return shuffle(g.facts).slice(0, MODES[mode].count(g));
+  }
+
+  function startGroupMode(g, mode) {
+    state.group = g;
+    startQuiz({
+      facts: buildFacts(g, mode),
+      timeLimit: mode === 'timed' ? (settings.timeLimit || null) : null,
+      groupId: g.id,
+      mode: mode,
+      saveable: true,
+      restart: function () { startGroupMode(g, mode); }
+    });
+  }
+
+  function startQuiz(opts) {
+    Q = {
+      queue: opts.facts,
+      index: 0,
+      input: '',
+      locked: false,
+      correct: 0,
+      wrong: [],
+      startedAt: Date.now(),
+      timeLimit: opts.timeLimit || null,
+      groupId: opts.groupId || null,
+      mode: opts.mode,
+      saveable: !!opts.saveable,
+      restart: opts.restart,
+      raf: null,
+      deadline: 0
+    };
+    show('quiz');
+    $('#quiz-fb').textContent = '';
+    $('#quiz-fb').className = 'mt-3 min-h-[1.4rem] text-center text-sm font-bold text-slate-400';
+    renderQuestion();
+  }
+
+  function paintAns(stateName) {
+    var el = $('#q-ans');
+    el.textContent = Q.input || '?';
+    el.classList.remove('ans-empty', 'ans-typing', 'ans-right');
+    el.classList.add(stateName === 'right' ? 'ans-right' : (Q.input ? 'ans-typing' : 'ans-empty'));
+  }
+
+  function paintHud() {
+    $('#quiz-count').textContent = Math.min(Q.index + 1, Q.queue.length) + ' / ' + Q.queue.length;
+    $('#quiz-score').textContent = '对 ' + Q.correct;
+    $('#quiz-bar').style.width = (Q.index / Q.queue.length * 100) + '%';
+  }
+
+  function renderQuestion() {
+    var q = Q.queue[Q.index];
+    Q.input = '';
+    Q.locked = false;
+
+    $('#q-a').textContent = q.a;
+    $('#q-b').textContent = q.b;
+    paintAns('empty');
+
+    var lead = $('#quiz-lead');
+    if (q.lead) {
+      lead.textContent = q.lead;
+      lead.classList.remove('hidden');
+    } else {
+      lead.classList.add('hidden');
+    }
+
+    $('#quiz-fb').textContent = '';
+    $('#quiz-fb').className = 'mt-3 min-h-[1.4rem] text-center text-sm font-bold text-slate-400';
+
+    paintHud();
+    startTimer();
+  }
+
+  function startTimer() {
+    stopTimer();
+    var wrap = $('#timer');
+    if (!Q.timeLimit) {
+      wrap.classList.add('hidden');
+      return;
+    }
+    wrap.classList.remove('hidden');
+    Q.deadline = performance.now() + Q.timeLimit * 1000;
+    $('#timer-left').textContent = Q.timeLimit.toFixed(1);
+    $('#timer-bar').style.width = '100%';
+    $('#timer-bar').className = 'h-full rounded-full bg-emerald-400';
+    Q.raf = requestAnimationFrame(tickTimer);
+  }
+
+  function tickTimer() {
+    if (!Q || Q.locked) return;
+    var left = Math.max(0, Q.deadline - performance.now());
+    var bar = $('#timer-bar');
+    bar.style.width = (left / (Q.timeLimit * 1000) * 100) + '%';
+    $('#timer-left').textContent = (Math.ceil(left / 100) / 10).toFixed(1);
+
+    var color = left < 1500 ? 'bg-rose-400' : (left < 3000 ? 'bg-amber-400' : 'bg-emerald-400');
+    var cls = 'h-full rounded-full ' + color;
+    if (bar.className !== cls) bar.className = cls;
+
+    if (left <= 0) { onTimeout(); return; }
+    Q.raf = requestAnimationFrame(tickTimer);
+  }
+
+  function stopTimer() {
+    if (Q && Q.raf) cancelAnimationFrame(Q.raf);
+    if (Q) Q.raf = null;
+  }
+
+  function pressKey(key) {
+    if (!Q || Q.locked) return;
+
+    if (key === 'del') {
+      Q.input = Q.input.slice(0, -1);
+      paintAns(Q.input ? 'typing' : 'empty');
+      return;
+    }
+    if (key === 'ok') {
+      if (Q.input) checkAnswer();
+      return;
+    }
+    if (Q.input.length >= 2) return;
+    if (Q.input === '' && key === '0') return;
+
+    Q.input += key;
+    paintAns('typing');
+
+    var q = Q.queue[Q.index];
+    var target = String(q.a * q.b);
+    if (Q.input.length >= target.length) checkAnswer();
+  }
+
+  function checkAnswer() {
+    if (Q.locked) return;
+    Q.locked = true;
+    stopTimer();
+
+    var q = Q.queue[Q.index];
+    var given = Number(Q.input);
+    var right = q.a * q.b;
+    var fb = $('#quiz-fb');
+
+    if (given === right) {
+      Q.correct++;
+      paintAns('right');
+      fb.textContent = pick(['答对了', '真棒', '记住啦', '就是这样']);
+      fb.className = 'mt-3 min-h-[1.4rem] text-center text-sm font-bold text-emerald-600';
+      paintHud();
+      setTimeout(function () { Q.index++; nextOrFinish(); }, 480);
+    } else {
+      Q.wrong.push(q);
+      Q.input = String(right);
+      paintAns('right');
+      fb.textContent = '你答的是 ' + given + '，正确答案 ' + right;
+      fb.className = 'mt-3 min-h-[1.4rem] text-center text-sm font-bold text-rose-600';
+      paintHud();
+      setTimeout(function () { Q.index++; nextOrFinish(); }, 1500);
+    }
+  }
+
+  function onTimeout() {
+    if (!Q || Q.locked) return;
+    Q.locked = true;
+    var q = Q.queue[Q.index];
+    Q.wrong.push(q);
+    Q.input = String(q.a * q.b);
+    paintAns('right');
+    var fb = $('#quiz-fb');
+    fb.textContent = '时间到，正确答案 ' + (q.a * q.b);
+    fb.className = 'mt-3 min-h-[1.4rem] text-center text-sm font-bold text-rose-600';
+    paintHud();
+    setTimeout(function () { Q.index++; nextOrFinish(); }, 1500);
+  }
+
+  function nextOrFinish() {
+    if (Q.index >= Q.queue.length) finish();
+    else renderQuestion();
+  }
+
+  /* ================= 结果 ================= */
+  function finish() {
+    stopTimer();
+    var total = Q.queue.length;
+    var secs = Math.max(1, Math.round((Date.now() - Q.startedAt) / 1000));
+    var pass = Q.wrong.length === 0;
+    var unlockedNow = false;
+
+    if (pass && Q.saveable && Q.groupId) {
+      var before = isUnlocked(GROUPS[3]);
+      progress[Q.groupId] = progress[Q.groupId] || {};
+      progress[Q.groupId][Q.mode] = true;
+      save(LS_PROGRESS, progress);
+      unlockedNow = !before && isUnlocked(GROUPS[3]);
+    }
+
+    var rate = Math.round((Q.correct / total) * 100);
+    var badge = $('#res-badge');
+    badge.textContent = rate + '%';
+    badge.className = 'tabnum grid h-20 w-20 place-items-center rounded-full text-2xl font-extrabold ' +
+      (pass ? 'bg-emerald-500 text-white' : 'bg-white text-slate-500 ring-1 ring-slate-200');
+
+    $('#res-title').textContent = pass ? '全部答对' : '再记一记';
+    $('#res-sub').textContent = pass
+      ? (unlockedNow ? '第 4 组「全部混合」已解锁，去挑战吧' : '这一轮全部答对，很稳')
+      : '答错 ' + Q.wrong.length + ' 题，看看下面这几句';
+
+    $('#st-correct').textContent = Q.correct + '/' + total;
+    $('#st-rate').textContent = rate + '%';
+    $('#st-time').textContent = fmtTime(secs);
+
+    var uniq = uniqFacts(Q.wrong);
+    $('#res-wrong').innerHTML = uniq.length
+      ? '<div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80">' +
+          '<div class="text-xs font-bold text-slate-400">需要再记的 ' + uniq.length + ' 句</div>' +
+          '<div class="mt-2 flex flex-wrap gap-2">' +
+            uniq.map(function (f) {
+              return '<span class="tabnum rounded-lg bg-rose-50 px-2 py-1 text-sm font-extrabold text-rose-600">' + f.a + '×' + f.b + '=' + (f.a * f.b) + '</span>';
+            }).join('') +
+          '</div>' +
+        '</div>'
+      : '';
+
+    var actions = [];
+    if (uniq.length) actions.push({ act: 'wrong', label: '只练这 ' + uniq.length + ' 道错题' });
+    actions.push({ act: 'again', label: '再来一次' });
+    actions.push({ act: 'back', label: '返回' });
+
+    $('#res-actions').innerHTML = actions.map(function (a, i) {
+      return '<button data-act="' + a.act + '" class="w-full rounded-2xl py-3.5 text-base font-bold active:scale-[.99] ' +
+        (i === 0 ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 shadow-sm ring-1 ring-slate-200') + '">' + a.label + '</button>';
+    }).join('');
+
+    show('result');
+  }
+
+  function backFromQuiz() {
+    var g = Q && Q.groupId ? GROUPS.filter(function (x) { return x.id === Q.groupId; })[0] : null;
+    if (g) openGroup(g.id);
+    else { show('home'); renderHome(); }
+  }
+
+  function startReview(facts, groupId) {
+    startQuiz({
+      facts: shuffle(facts),
+      timeLimit: null,
+      groupId: groupId,
+      mode: 'review',
+      saveable: false,
+      restart: function () { startReview(facts, groupId); }
+    });
+  }
+
+  /* ================= 交换律配对 ================= */
+  function startSwap() {
+    var cand = [];
+    for (var i = 1; i <= 9; i++) {
+      for (var j = i + 1; j <= 9; j++) cand.push([i, j]);
+    }
+    var shuffled = shuffle(cand).slice(0, 10);
+    var facts = [];
+    shuffled.forEach(function (p) {
+      var a = p[0], b = p[1];
+      var pid = a + '-' + b;
+      facts.push({ a: a, b: b, pid: pid });
+      facts.push({ a: b, b: a, pid: pid, lead: '刚才 ' + a + '×' + b + ' = ' + (a * b) + '，那反过来呢？' });
+    });
+    state.group = null;
+    startQuiz({
+      facts: facts,
+      timeLimit: null,
+      groupId: null,
+      mode: 'swap',
+      saveable: false,
+      restart: startSwap
+    });
+  }
+
+  /* ================= 9 的手指法 ================= */
+  function renderFingers(n) {
+    var left = n - 1;
+    var right = 10 - n;
+    var finger = '<div class="h-20 w-5 rounded-full bg-gradient-to-b from-sky-100 to-sky-300 ring-1 ring-sky-200 md:h-24 md:w-6"></div>';
+
+    $('#fg-left').innerHTML = new Array(left + 1).join(finger);
+    $('#fg-right').innerHTML = new Array(right + 1).join(finger);
+    $('#fg-tens').textContent = left;
+    $('#fg-ones').textContent = right;
+    $('#fg-eq').textContent = '9 × ' + n + ' = ' + (9 * n);
+
+    var text;
+    if (left === 0) {
+      text = '弯下第 1 根手指：左边一根都没有，十位是 0；右边剩 ' + right + ' 根，个位是 ' + right + '，所以是 ' + (9 * n) + '。';
+    } else {
+      text = '弯下第 ' + n + ' 根手指：左边剩 ' + left + ' 根，十位写 ' + left + '；右边剩 ' + right + ' 根，个位写 ' + right + '，答案就是 ' + left + right + '。';
+    }
+    $('#fg-text').textContent = text;
+
+    $$('#fg-picker [data-n]').forEach(function (b) {
+      var on = Number(b.dataset.n) === n;
+      b.className = 'tabnum h-11 rounded-xl text-base font-extrabold active:scale-95 ' +
+        (on ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 shadow-sm ring-1 ring-slate-200');
+    });
+  }
+
+  function openFinger() {
+    show('finger');
+    renderFingers(3);
+  }
+
+  /* ================= 时间设置 ================= */
+  var TIME_OPTIONS = [
+    { v: 0, label: '不限时' },
+    { v: 8, label: '8 秒' },
+    { v: 6, label: '6 秒' },
+    { v: 4, label: '4 秒' },
+    { v: 3, label: '3 秒' }
+  ];
+
+  function renderTimeOptions() {
+    $('#time-options').innerHTML = TIME_OPTIONS.map(function (o) {
+      var on = Number(settings.timeLimit) === o.v;
+      return '<button data-t="' + o.v + '" class="rounded-2xl py-3 text-sm font-extrabold active:scale-[.98] ' +
+        (on ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-600 ring-1 ring-slate-200') + '">' + o.label + '</button>';
+    }).join('');
+  }
+
+  function openSettings() {
+    renderTimeOptions();
+    $('#modal').classList.remove('hidden');
+  }
+
+  /* ================= 事件绑定 ================= */
+  $('#home-list').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-group]');
+    if (!btn) return;
+    var g = GROUPS.filter(function (x) { return x.id === btn.dataset.group; })[0];
+    if (!g || !isUnlocked(g)) return;
+    openGroup(g.id);
+  });
+
+  $('#btn-settings').addEventListener('click', openSettings);
+  $('#btn-reset').addEventListener('click', function () {
+    if (confirm('清空所有通关记录？')) {
+      progress = {};
+      save(LS_PROGRESS, progress);
+      renderHome();
+    }
+  });
+
+  $('#card-swap').addEventListener('click', startSwap);
+  $('#card-finger').addEventListener('click', openFinger);
+
+  $('#screen-group').addEventListener('click', function (e) {
+    if (e.target.closest('[data-back]')) {
+      show('home');
+      renderHome();
+      return;
+    }
+    var btn = e.target.closest('[data-mode]');
+    if (btn && state.group) startGroupMode(state.group, btn.dataset.mode);
+  });
+
+  $('#screen-finger').addEventListener('click', function (e) {
+    if (e.target.closest('[data-back]')) {
+      show('home');
+      renderHome();
+      return;
+    }
+    var b = e.target.closest('[data-n]');
+    if (b) renderFingers(Number(b.dataset.n));
+  });
+
+  $('#keypad').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-key]');
+    if (b) pressKey(b.dataset.key);
+  });
+
+  $('#quiz-quit').addEventListener('click', function () {
+    stopTimer();
+    if (confirm('退出本轮练习？当前进度不会保存。')) backFromQuiz();
+    else if (Q && !Q.locked) startTimer();
+  });
+
+  $('#res-actions').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var act = b.dataset.act;
+    if (act === 'again') {
+      if (Q && Q.restart) Q.restart();
+    } else if (act === 'wrong') {
+      startReview(uniqFacts(Q.wrong), Q.groupId);
+    } else {
+      backFromQuiz();
+    }
+  });
+
+  $('#modal-close').addEventListener('click', function () {
+    $('#modal').classList.add('hidden');
+  });
+  $('#modal').addEventListener('click', function (e) {
+    if (e.target.id === 'modal') $('#modal').classList.add('hidden');
+  });
+  $('#time-options').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-t]');
+    if (!b) return;
+    settings.timeLimit = Number(b.dataset.t);
+    save(LS_SETTINGS, settings);
+    renderTimeOptions();
+    if (state.group && !$('#screen-group').classList.contains('hidden')) openGroup(state.group.id);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (!Q || $('#screen-quiz').classList.contains('hidden')) return;
+    if (e.key >= '0' && e.key <= '9') { pressKey(e.key); e.preventDefault(); }
+    else if (e.key === 'Backspace') { pressKey('del'); e.preventDefault(); }
+    else if (e.key === 'Enter' || e.key === ' ') { pressKey('ok'); e.preventDefault(); }
+  });
+
+  /* ================= 手指法按钮 & 启动 ================= */
+  (function buildPicker() {
+    var html = '';
+    for (var i = 1; i <= 9; i++) {
+      html += '<button data-n="' + i + '" class="tabnum h-11 rounded-xl bg-white text-base font-extrabold text-slate-600 shadow-sm ring-1 ring-slate-200 active:scale-95">' + i + '</button>';
+    }
+    $('#fg-picker').innerHTML = html;
+  })();
+
+  renderHome();
+  show('home');
+})();
+</script>
+</body>
+</html>
