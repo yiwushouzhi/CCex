@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#7c3aed">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="乘法闯关">
+  <title>九九乘法闯关</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true">
+    <span class="bubble b1"></span>
+    <span class="bubble b2"></span>
+    <span class="bubble b3"></span>
+    <span class="bubble b4"></span>
+    <span class="bubble b5"></span>
+  </div>
+
+  <!-- 启动页 -->
+  <section id="splash" class="page active">
+    <div class="splash-inner">
+      <div class="logo-badge">✖️</div>
+      <h1 class="app-title">九九乘法闯关</h1>
+      <p class="app-sub">小小数学家，出发！</p>
+      <div class="loader"><span></span><span></span><span></span></div>
+    </div>
+  </section>
+
+  <!-- 引导页 -->
+  <section id="guide" class="page">
+    <div class="guide-card">
+      <div class="guide-art" id="guideArt">🌟</div>
+      <h2 id="guideTitle">欢迎来到乘法星球</h2>
+      <p id="guideText">在这里，你会一关一关打败乘法小怪兽，把九九乘法表全部学会！</p>
+      <div class="guide-dots" id="guideDots"></div>
+      <div class="guide-btns">
+        <button class="btn ghost" id="guideSkip">跳过</button>
+        <button class="btn primary" id="guideNext">下一步</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主页：关卡选择 -->
+  <section id="home" class="page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">✖️</span>
+        <span class="brand-name">乘法闯关</span>
+      </div>
+      <div class="topbar-right">
+        <div class="star-pill" title="累计星星">⭐ <span id="totalStars">0</span></div>
+        <button class="icon-btn" id="muteBtn" title="声音">🔊</button>
+      </div>
+    </header>
+
+    <div class="home-body">
+      <div class="greet">
+        <h2 id="greetText">今天也要加油哦！</h2>
+        <p>选一关开始挑战，集齐星星解锁新关卡。</p>
+      </div>
+      <div class="levels" id="levels"></div>
+    </div>
+  </section>
+
+  <!-- 练习页 -->
+  <section id="practice" class="page">
+    <header class="topbar">
+      <button class="icon-btn" id="quitBtn" title="退出">✕</button>
+      <div class="level-tag" id="practiceTag">第 1 关</div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <span class="progress-text" id="progressText">0 / 10</span>
+      </div>
+    </header>
+
+    <div class="practice-body">
+      <div class="q-card" id="qCard">
+        <div class="q-expression" id="qExpression">2 × 3</div>
+        <div class="q-hint" id="qHint">等于多少呢？</div>
+      </div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </section>
+
+  <!-- 结算页 -->
+  <section id="result" class="page">
+    <div class="result-card">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <h2 id="resultTitle">闯关成功！</h2>
+      <div class="stars-row" id="resultStars"></div>
+      <div class="result-stats">
+        <div class="stat"><span class="stat-num" id="statCorrect">0</span><span class="stat-label">答对</span></div>
+        <div class="stat"><span class="stat-num" id="statAcc">0%</span><span class="stat-label">正确率</span></div>
+        <div class="stat"><span class="stat-num" id="statTime">0s</span><span class="stat-label">用时</span></div>
+      </div>
+      <div class="result-btns">
+        <button class="btn ghost" id="resultRetry">再玩一次</button>
+        <button class="btn primary" id="resultHome">回主页</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ---------- 数据 ---------- */
+    // 10 关：1~9 的乘法表 + 最终混合挑战
+    var LEVELS = [];
+    for (var i = 1; i <= 9; i++) {
+      LEVELS.push({ id: i, name: i + ' 的乘法', group: [i], emoji: ['🌱','🍎','🐥','🚗','⭐','🎈','🐬','🍩','🚀'][i-1] });
+    }
+    LEVELS.push({ id: 10, name: '混合大挑战', group: [1,2,3,4,5,6,7,8,9], emoji: '👑' });
+
+    var QUESTIONS_PER_LEVEL = 10;
+    var STORE_KEY = 'mult99_state_v1';
+
+    var state = {
+      guided: false,
+      unlocked: 1,            // 已解锁到第几关（含）
+      stars: {},              // { levelId: 0..3 }
+      bestCorrect: {},        // { levelId: 最高答对数 }
+      sound: true
+    };
+
+    function loadState() {
+      try {
+        var raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          var s = JSON.parse(raw);
+          state.guided = !!s.guided;
+          state.unlocked = Math.max(1, Math.min(10, s.unlocked | 0 || 1));
+          state.stars = s.stars && typeof s.stars === 'object' ? s.stars : {};
+          state.bestCorrect = s.bestCorrect && typeof s.bestCorrect === 'object' ? s.bestCorrect : {};
+          state.sound = s.sound !== false;
+        }
+      } catch (e) {}
+    }
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function totalStars() {
+      var t = 0;
+      for (var k in state.stars) t += state.stars[k] | 0;
+      return t;
+    }
+
+    /* ---------- 页面切换 ---------- */
+    var pages = { splash: $('splash'), guide: $('guide'), home: $('home'), practice: $('practice'), result: $('result') };
+    function show(name) {
+      Object.keys(pages).forEach(function (k) { pages[k].classList.toggle('active', k === name); });
+    }
+    function $(id) { return document.getElementById(id); }
+
+    /* ---------- 音效（Web Audio，无外部资源） ---------- */
+    var audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function beep(freq, dur, type) {
+      if (!state.sound) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      var t = audioCtx.currentTime;
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+    function sndCorrect() { beep(660, 0.12, 'triangle'); setTimeout(function(){ beep(880, 0.16, 'triangle'); }, 110); }
+    function sndWrong()   { beep(180, 0.25, 'sawtooth'); }
+    function sndWin()     { [523,659,784,1047].forEach(function(f,i){ setTimeout(function(){ beep(f,0.18,'triangle'); }, i*120); }); }
+    function sndClick()   { beep(440, 0.05, 'square'); }
+
+    /* ---------- Toast ---------- */
+    var toastTimer = null;
+    function toast(msg) {
+      var t = $('toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+    }
+
+    /* ---------- 引导页 ---------- */
+    var guideSteps = [
+      { art: '🌟', title: '欢迎来到乘法星球', text: '在这里，你会一关一关打败乘法小怪兽，把九九乘法表全部学会！' },
+      { art: '🎯', title: '看算式，选答案', text: '屏幕上会出现乘法算式，点一下你认为正确的答案就可以啦。' },
+      { art: '⭐', title: '收集星星，解锁新关', text: '答对越多，星星越多！集满星星就能挑战更难的关卡，加油！' }
+    ];
+    var guideIdx = 0;
+    function renderGuide() {
+      var s = guideSteps[guideIdx];
+      $('guideArt').textContent = s.art;
+      $('guideTitle').textContent = s.title;
+      $('guideText').textContent = s.text;
+      $('guideNext').textContent = guideIdx === guideSteps.length - 1 ? '开始闯关' : '下一步';
+      var dots = $('guideDots'); dots.innerHTML = '';
+      guideSteps.forEach(function (_, i) {
+        var d = document.createElement('span'); d.className = 'dot' + (i === guideIdx ? ' on' : '');
+        dots.appendChild(d);
+      });
+    }
+    function finishGuide() {
+      state.guided = true; saveState(); renderHome(); show('home');
+    }
+
+    /* ---------- 主页 ---------- */
+    function renderHome() {
+      $('totalStars').textContent = totalStars();
+      var wrap = $('levels'); wrap.innerHTML = '';
+      LEVELS.forEach(function (lv) {
+        var stars = state.stars[lv.id] | 0;
+        var unlocked = lv.id <= state.unlocked;
+        var card = document.createElement('button');
+        card.className = 'level-card' + (unlocked ? '' : ' locked');
+        var starHtml = '';
+        for (var i = 0; i < 3; i++) starHtml += '<span class="s' + (i < stars ? ' on' : '') + '">★</span>';
+        card.innerHTML =
+          '<div class="lv-emoji">' + (unlocked ? lv.emoji : '🔒') + '</div>' +
+          '<div class="lv-meta"><div class="lv-name">' + lv.name + '</div><div class="lv-stars">' + starHtml + '</div></div>' +
+          (unlocked ? '<div class="lv-go">▶</div>' : '');
+        if (unlocked) {
+          card.addEventListener('click', function () { sndClick(); startPractice(lv.id); });
+        } else {
+          card.addEventListener('click', function () { sndWrong(); toast('先通过前面的关卡哦'); });
+        }
+        wrap.appendChild(card);
+      });
+      var hour = new Date().getHours();
+      var greet = hour < 11 ? '早上好，开始挑战吧！' : hour < 14 ? '中午好，来练一练吧！' : hour < 18 ? '下午好，加油哦！' : '晚上好，今天真棒！';
+      $('greetText').textContent = greet;
+    }
+
+    /* ---------- 练习 ---------- */
+    var session = null;
+    function makeQuestions(levelId) {
+      var lv = LEVELS[levelId - 1];
+      var qs = [];
+      // 优先覆盖该组所有 1..9 的组合
+      var base = [];
+      lv.group.forEach(function (g) { for (var m = 1; m <= 9; m++) base.push([g, m]); });
+      // 打乱
+      base.sort(function () { return Math.random() - 0.5; });
+      for (var i = 0; i < QUESTIONS_PER_LEVEL; i++) {
+        var pick = base[i % base.length];
+        qs.push({ a: pick[0], b: pick[1], answer: pick[0] * pick[1] });
+      }
+      return qs;
+    }
+    function makeOptions(answer) {
+      var opts = new Set([answer]);
+      while (opts.size < 4) {
+        var delta = Math.floor(Math.random() * 7) - 3; // -3..3
+        var candidate = answer + delta;
+        if (candidate <= 0) candidate = answer + Math.floor(Math.random() * 6) + 1;
+        if (candidate !== answer && candidate > 0) opts.add(candidate);
+      }
+      var arr = Array.from(opts);
+      arr.sort(function () { return Math.random() - 0.5; });
+      return arr;
+    }
+    function startPractice(levelId) {
+      var lv = LEVELS[levelId - 1];
+      session = {
+        levelId: levelId,
+        questions: makeQuestions(levelId),
+        index: 0,
+        correct: 0,
+        startAt: Date.now(),
+        answered: false
+      };
+      $('practiceTag').textContent = '第 ' + levelId + ' 关 · ' + lv.name;
+      show('practice');
+      renderQuestion();
+    }
+    function renderQuestion() {
+      var q = session.questions[session.index];
+      session.answered = false;
+      $('qExpression').textContent = q.a + ' × ' + q.b;
+      $('qHint').textContent = '等于多少呢？';
+      $('feedback').textContent = '';
+      $('progressFill').style.width = (session.index / QUESTIONS_PER_LEVEL * 100) + '%';
+      $('progressText').textContent = session.index + ' / ' + QUESTIONS_PER_LEVEL;
+      var card = $('qCard'); card.classList.remove('shake', 'pop'); void card.offsetWidth;
+      var opts = $('options'); opts.innerHTML = '';
+      makeOptions(q.answer).forEach(function (val) {
+        var b = document.createElement('button');
+        b.className = 'opt-btn'; b.textContent = val;
+        b.addEventListener('click', function () { onAnswer(val, b); });
+        opts.appendChild(b);
+      });
+    }
+    function onAnswer(val, btn) {
+      if (session.answered) return;
+      session.answered = true;
+      var q = session.questions[session.index];
+      var correct = val === q.answer;
+      var opts = $('options').querySelectorAll('.opt-btn');
+      opts.forEach(function (b) {
+        b.disabled = true;
+        if ((b.textContent | 0) === q.answer) b.classList.add('right');
+      });
+      if (correct) {
+        session.correct++;
+        sndCorrect();
+        $('qHint').textContent = '答对啦！真棒！';
+        $('qCard').classList.add('pop');
+        $('feedback').textContent = '✅ ' + q.a + ' × ' + q.b + ' = ' + q.answer;
+      } else {
+        btn.classList.add('wrong');
+        sndWrong();
+        $('qCard').classList.add('shake');
+        $('qHint').textContent = '没关系，再想想～';
+        $('feedback').textContent = '❌ 正确答案是 ' + q.answer;
+      }
+      setTimeout(nextQuestion, 850);
+    }
+    function nextQuestion() {
+      session.index++;
+      if (session.index >= QUESTIONS_PER_LEVEL) { finishPractice(); }
+      else { renderQuestion(); }
+    }
+
+    /* ---------- 结算 ---------- */
+    function computeStars(correct) {
+      if (correct >= 10) return 3;
+      if (correct >= 8) return 2;
+      if (correct >= 6) return 1;
+      return 0;
+    }
+    function finishPractice() {
+      var secs = Math.max(1, Math.round((Date.now() - session.startAt) / 1000));
+      var correct = session.correct;
+      var acc = Math.round(correct / QUESTIONS_PER_LEVEL * 100);
+      var stars = computeStars(correct);
+      var prev = state.stars[session.levelId] | 0;
+      if (stars > prev) state.stars[session.levelId] = stars;
+      if ((state.bestCorrect[session.levelId] | 0) < correct) state.bestCorrect[session.levelId] = correct;
+      if (stars >= 1 && session.levelId === state.unlocked && state.unlocked < 10) state.unlocked++;
+      saveState();
+      if (stars >= 2) sndWin(); else if (stars === 1) sndCorrect(); else sndWrong();
+
+      $('resultEmoji').textContent = stars >= 3 ? '🏆' : stars >= 1 ? '🎉' : '💪';
+      $('resultTitle').textContent = stars >= 1 ? '闯关成功！' : '再试一次吧！';
+      var sh = '';
+      for (var i = 0; i < 3; i++) sh += '<span class="big-star' + (i < stars ? ' on' : '') + '">★</span>';
+      $('resultStars').innerHTML = sh;
+      $('statCorrect').textContent = correct + ' / ' + QUESTIONS_PER_LEVEL;
+      $('statAcc').textContent = acc + '%';
+      $('statTime').textContent = secs + 's';
+      show('result');
+    }
+
+    /* ---------- 事件 ---------- */
+    $('guideNext').addEventListener('click', function () {
+      sndClick();
+      if (guideIdx < guideSteps.length - 1) { guideIdx++; renderGuide(); }
+      else { finishGuide(); }
+    });
+    $('guideSkip').addEventListener('click', function () { sndClick(); finishGuide(); });
+
+    $('resultRetry').addEventListener('click', function () { sndClick(); startPractice(session.levelId); });
+    $('resultHome').addEventListener('click', function () { sndClick(); renderHome(); show('home'); });
+    $('quitBtn').addEventListener('click', function () { sndClick(); renderHome(); show('home'); });
+
+    $('muteBtn').addEventListener('click', function () {
+      state.sound = !state.sound; saveState();
+      $('muteBtn').textContent = state.sound ? '🔊' : '🔇';
+      if (state.sound) sndClick();
+      toast(state.sound ? '声音已打开' : '声音已关闭');
+    });
+
+    // 首次交互解锁音频
+    document.addEventListener('click', ensureAudio, { once: true });
+    document.addEventListener('touchstart', ensureAudio, { once: true });
+
+    /* ---------- 启动 ---------- */
+    loadState();
+    $('muteBtn').textContent = state.sound ? '🔊' : '🔇';
+    renderGuide();
+
+    setTimeout(function () {
+      if (state.guided) { renderHome(); show('home'); }
+      else { show('guide'); }
+    }, 900);
+
+    /* ---------- PWA Service Worker ---------- */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  })();
+  </script>
+</body>
+</html>
